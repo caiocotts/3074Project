@@ -1,6 +1,7 @@
 package ca.georgebrown.keags.a3074project.data
 
 import android.content.Context
+import androidx.core.content.edit
 import ca.georgebrown.keags.a3074project.model.Restaurant
 import ca.georgebrown.keags.a3074project.model.sampleRestaurants
 import kotlinx.coroutines.Dispatchers
@@ -13,11 +14,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Local [RestaurantRepository] that keeps the whole list as one JSON array in SharedPreferences.
- * Fine for a prototype-sized list; replace with a database-backed implementation later.
- * The first launch is seeded with [seed].
- */
 class SharedPreferencesRestaurantRepository(
     context: Context,
     seed: List<Restaurant> = sampleRestaurants,
@@ -43,7 +39,6 @@ class SharedPreferencesRestaurantRepository(
         list.filterNot { it.id == id } to Unit
     }
 
-    /** Applies a change under a lock, persists it off the main thread, then publishes it. */
     private suspend fun <T> mutate(change: (List<Restaurant>) -> Pair<List<Restaurant>, T>): T =
         mutex.withLock {
             val (updated, result) = change(state.value)
@@ -60,7 +55,7 @@ class SharedPreferencesRestaurantRepository(
 
     private fun save(list: List<Restaurant>) {
         val array = JSONArray().apply { list.forEach { put(it.toJson()) } }
-        prefs.edit().putString(KEY_RESTAURANTS, array.toString()).commit()
+        prefs.edit(commit = true) { putString(KEY_RESTAURANTS, array.toString()) }
     }
 
     private fun Restaurant.toJson() = JSONObject()

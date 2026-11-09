@@ -69,7 +69,6 @@ fun SearchScreen(
             )
 
             if (filteredRestaurants.isEmpty()) {
-                // Nothing matches: offer to add it instead.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -91,7 +90,6 @@ fun SearchScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    // Keeps the last card clear of the add button.
                     contentPadding = PaddingValues(bottom = 80.dp),
                 ) {
                     items(

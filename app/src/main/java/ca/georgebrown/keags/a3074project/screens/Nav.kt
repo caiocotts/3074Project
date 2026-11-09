@@ -18,7 +18,6 @@ import androidx.navigation.navArgument
 import ca.georgebrown.keags.a3074project.AppContainer
 import kotlinx.coroutines.launch
 
-/** Routes, with helpers that build concrete destinations. */
 object NavRoutes {
     const val SEARCH = "search"
     const val CREATE = "create?name={name}"
@@ -30,17 +29,12 @@ object NavRoutes {
     fun directions(id: Int) = "directions/$id"
 }
 
-/**
- * Screen flow (no bottom bar; the system back gesture/button goes back a step):
- * Search → Create (add a restaurant) → back to Search
- * Search → Details (edit / delete) → Directions (route from current location)
- */
 @Composable
 fun Nav(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val repository = container.restaurants
     val restaurants by repository.restaurants.collectAsState()
-    // Outlives individual screens, so a save/delete finishes even after navigating back.
+    // Outlives the screens so saves/deletes finish after popBackStack.
     val scope = rememberCoroutineScope()
 
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->

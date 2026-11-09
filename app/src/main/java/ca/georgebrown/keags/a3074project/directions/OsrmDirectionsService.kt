@@ -5,11 +5,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
 
-/**
- * Free OSRM routing hosted by FOSSGIS (https://routing.openstreetmap.de), which unlike the
- * OSRM demo server offers real foot and bike profiles. OSRM returns maneuvers, not sentences,
- * so the step text is built here.
- */
+// FOSSGIS instance: unlike the OSRM demo server, it has real foot and bike profiles.
 class OsrmDirectionsService(
     private val baseUrl: String = "https://routing.openstreetmap.de",
 ) : DirectionsService {
@@ -22,8 +18,8 @@ class OsrmDirectionsService(
                 TravelMode.CYCLING -> "bike"
             }
             val url = "$baseUrl/routed-$profile/route/v1/$profile/" +
-                "${from.lng},${from.lat};${to.lng},${to.lat}" +
-                "?overview=full&geometries=geojson&steps=true"
+                    "${from.lng},${from.lat};${to.lng},${to.lat}" +
+                    "?overview=full&geometries=geojson&steps=true"
             val json = JSONObject(Http.getString(url))
             if (json.optString("code") != "Ok") {
                 throw IOException(json.optString("message").ifBlank { "No route found" })
@@ -64,22 +60,29 @@ class OsrmDirectionsService(
 
         return when (type) {
             "depart" -> "Head ${compass(maneuver.optDouble("bearing_after", 0.0))}" +
-                name?.let { " on $it" }.orEmpty()
+                    name?.let { " on $it" }.orEmpty()
+
             "arrive" -> when (modifier) {
                 "left" -> "Arrive at the restaurant, on your left"
                 "right" -> "Arrive at the restaurant, on your right"
                 else -> "Arrive at the restaurant"
             }
+
             "turn", "end of road" -> when (modifier) {
                 "straight" -> "Continue straight$onto"
                 "uturn" -> "Make a U-turn$onto"
                 "" -> "Turn$onto"
                 else -> "Turn $modifier$onto"
             }
-            "fork" -> "Keep ${modifier.removePrefix("slight ").ifBlank { "straight" }} at the fork$onto"
+
+            "fork" -> "Keep ${
+                modifier.removePrefix("slight ").ifBlank { "straight" }
+            } at the fork$onto"
+
             "roundabout", "rotary" -> maneuver.optInt("exit", 0).let { exit ->
                 if (exit > 0) "At the roundabout, take exit $exit$onto" else "Go through the roundabout$onto"
             }
+
             "merge" -> "Merge$onto"
             else -> when (modifier) {
                 "", "straight" -> "Continue$onto"
@@ -89,7 +92,16 @@ class OsrmDirectionsService(
     }
 
     private fun compass(bearing: Double): String {
-        val names = listOf("north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest")
+        val names = listOf(
+            "north",
+            "northeast",
+            "east",
+            "southeast",
+            "south",
+            "southwest",
+            "west",
+            "northwest"
+        )
         return names[(((bearing % 360) + 360) % 360 / 45.0 + 0.5).toInt() % 8]
     }
 }

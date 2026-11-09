@@ -58,7 +58,6 @@ private sealed interface DirectionsState {
     data class Ready(val route: Route) : DirectionsState
 }
 
-/** Walking directions from the phone's current location to [restaurant], with a static route map. */
 @Composable
 fun DirectionListScreen(
     restaurant: Restaurant,
@@ -77,7 +76,7 @@ fun DirectionListScreen(
     var state by remember { mutableStateOf<DirectionsState>(DirectionsState.Loading("Getting your location…")) }
     var map by remember { mutableStateOf<ImageBitmap?>(null) }
     var mapFailed by remember { mutableStateOf(false) }
-    // Bumped to (re)start loading: after a permission grant or a retry.
+    // Incrementing restarts loading.
     var attempt by remember { mutableIntStateOf(0) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -93,7 +92,10 @@ fun DirectionListScreen(
             state = DirectionsState.NeedsPermission
             if (attempt == 0) {
                 permissionLauncher.launch(
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
                 )
             }
             return@LaunchedEffect
@@ -103,25 +105,27 @@ fun DirectionListScreen(
         try {
             state = DirectionsState.Loading("Getting your location…")
             val from = location.currentLocation() ?: run {
-                state = DirectionsState.Failed("Couldn't get your current location. Make sure location is turned on.")
+                state =
+                    DirectionsState.Failed("Couldn't get your current location. Make sure location is turned on.")
                 return@LaunchedEffect
             }
             state = DirectionsState.Loading("Finding ${restaurant.location}…")
             val to = geocoding.geocode(restaurant.location) ?: run {
-                state = DirectionsState.Failed("Couldn't find \"${restaurant.location}\" on the map. Try a more complete address.")
+                state =
+                    DirectionsState.Failed("Couldn't find \"${restaurant.location}\" on the map. Try a more complete address.")
                 return@LaunchedEffect
             }
             state = DirectionsState.Loading("Finding a walking route…")
             val route = directions.route(from, to, TravelMode.WALKING)
             state = DirectionsState.Ready(route)
-            // The steps are already useful; the map follows when its tiles arrive.
             map = runCatching { staticMaps.render(route.path, 640, 360, routeColor) }
                 .onFailure { mapFailed = true }
                 .getOrNull()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            state = DirectionsState.Failed("Couldn't load directions: ${e.message ?: "network error"}")
+            state =
+                DirectionsState.Failed("Couldn't load directions: ${e.message ?: "network error"}")
         }
     }
 
@@ -144,7 +148,6 @@ fun DirectionListScreen(
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        // Static route map (previously the "Direction" placeholder box).
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -165,9 +168,11 @@ fun DirectionListScreen(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
+
                 mapFailed -> Text("Map unavailable", fontSize = 16.sp)
                 state is DirectionsState.Ready || state is DirectionsState.Loading ->
                     CircularProgressIndicator()
+
                 else -> Text("Direction", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -188,7 +193,7 @@ fun DirectionListScreen(
             is DirectionsState.Ready -> {
                 Text(
                     text = "${formatDistance(current.route.distanceMeters)} · " +
-                        "${formatDuration(current.route.durationSeconds)} walk",
+                            "${formatDuration(current.route.durationSeconds)} walk",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -200,7 +205,8 @@ fun DirectionListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     itemsIndexed(current.route.steps) { _, step ->
-                        val distance = if (step.distanceMeters >= 1) " (${formatDistance(step.distanceMeters)})" else ""
+                        val distance =
+                            if (step.distanceMeters >= 1) " (${formatDistance(step.distanceMeters)})" else ""
                         Text(
                             text = "- ${step.instruction}$distance",
                             fontSize = 16.sp
@@ -208,6 +214,7 @@ fun DirectionListScreen(
                     }
                 }
             }
+
             is DirectionsState.Loading -> Text(current.message, fontSize = 16.sp)
             is DirectionsState.Failed -> StatusMessage(current.message, "Try Again") { attempt++ }
             DirectionsState.NeedsPermission -> StatusMessage(
@@ -215,7 +222,10 @@ fun DirectionListScreen(
                 "Allow Location"
             ) {
                 permissionLauncher.launch(
-                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
                 )
             }
         }

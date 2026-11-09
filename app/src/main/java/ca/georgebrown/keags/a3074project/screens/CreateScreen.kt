@@ -3,7 +3,6 @@ package ca.georgebrown.keags.a3074project.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,7 +64,9 @@ fun Create(
                     value = getName,
                     onValueChange = { getName = it },
                     singleLine = true,
-                    modifier = Modifier.width(210.dp).height(55.dp)
+                    modifier = Modifier
+                        .width(210.dp)
+                        .height(55.dp)
                 )
             }
 
@@ -80,7 +81,9 @@ fun Create(
                     value = location,
                     onValueChange = { location = it },
                     singleLine = true,
-                    modifier = Modifier.width(210.dp).height(55.dp)
+                    modifier = Modifier
+                        .width(210.dp)
+                        .height(55.dp)
                 )
             }
 
@@ -97,7 +100,9 @@ fun Create(
                     singleLine = true,
                     placeholder = { Text("/5") },
                     isError = !ratingValid,
-                    modifier = Modifier.width(100.dp).height(55.dp)
+                    modifier = Modifier
+                        .width(100.dp)
+                        .height(55.dp)
                 )
             }
         }

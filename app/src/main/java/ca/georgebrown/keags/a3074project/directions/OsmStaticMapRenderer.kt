@@ -1,6 +1,5 @@
 package ca.georgebrown.keags.a3074project.directions
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
@@ -8,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -19,11 +19,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.tan
 
-/**
- * Draws a static route map from OpenStreetMap raster tiles: picks the largest zoom that fits the
- * route, stitches the needed 256px tiles into one bitmap and draws the route on top.
- * The screen showing it must credit "© OpenStreetMap contributors".
- */
+// OSM tile usage requires showing "© OpenStreetMap contributors" with the map.
 class OsmStaticMapRenderer(
     private val tileUrl: String = "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
 ) : StaticMapRenderer {
@@ -37,7 +33,7 @@ class OsmStaticMapRenderer(
         require(path.isNotEmpty()) { "Route has no points" }
         val padding = 32.0
 
-        // Largest zoom at which the whole route fits inside the padded image.
+        // Largest zoom at which the route fits inside the padded image.
         var zoom = MAX_ZOOM
         while (zoom > 1) {
             val xs = path.map { worldX(it.lng, zoom) }
@@ -53,11 +49,10 @@ class OsmStaticMapRenderer(
         val originX = (xs.min() + xs.max()) / 2 - widthPx / 2.0
         val originY = (ys.min() + ys.max()) / 2 - heightPx / 2.0
 
-        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(widthPx, heightPx)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.rgb(230, 230, 230))
 
-        // Fetch the visible tiles in parallel, then draw them in place.
         val tilesPerSide = 1 shl zoom
         val tileXs = floor(originX / TILE).toInt()..floor((originX + widthPx - 1) / TILE).toInt()
         val tileYs = floor(originY / TILE).toInt()..floor((originY + heightPx - 1) / TILE).toInt()
@@ -76,10 +71,14 @@ class OsmStaticMapRenderer(
         }
         for ((tx, ty, tile) in tiles) {
             tile ?: continue
-            canvas.drawBitmap(tile, (tx * TILE - originX).toFloat(), (ty * TILE - originY).toFloat(), null)
+            canvas.drawBitmap(
+                tile,
+                (tx * TILE - originX).toFloat(),
+                (ty * TILE - originY).toFloat(),
+                null
+            )
         }
 
-        // Route line, with a white casing so it stands out on any background.
         val line = Path().apply {
             path.forEachIndexed { i, p ->
                 val x = (xs[i] - originX).toFloat()
@@ -95,7 +94,6 @@ class OsmStaticMapRenderer(
         canvas.drawPath(line, stroke.apply { color = Color.WHITE; strokeWidth = 9f })
         canvas.drawPath(line, stroke.apply { color = routeColor; strokeWidth = 5f })
 
-        // Start (you) and end (restaurant) markers.
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         fun marker(index: Int, color: Int) {
             val x = (xs[index] - originX).toFloat()
@@ -109,7 +107,7 @@ class OsmStaticMapRenderer(
         bitmap.asImageBitmap()
     }
 
-    // Web Mercator: position in pixels on the whole-world image at [zoom].
+    // Web Mercator projection to world pixel coordinates at [zoom].
     private fun worldX(lng: Double, zoom: Int) = (lng + 180.0) / 360.0 * TILE * 2.0.pow(zoom)
 
     private fun worldY(lat: Double, zoom: Int): Double {
