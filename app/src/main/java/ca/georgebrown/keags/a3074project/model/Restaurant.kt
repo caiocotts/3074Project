@@ -17,21 +17,25 @@ fun isValidRating(input: String): Boolean = input.isBlank() || ratingPattern.mat
 fun normalizeRating(input: String): String =
     ratingPattern.matchEntire(input)?.let { "${it.groupValues[1]}/5" } ?: input.trim()
 
+/**
+ * Seed data: real Toronto restaurants with addresses from OpenStreetMap.
+ * Ratings and notes start empty for the user to fill in.
+ */
 val sampleRestaurants = listOf(
-    Restaurant(1, "The Maple Leaf Bistro", "200 King St W", "4/5"),
-    Restaurant(2, "Harbourfront Grill", "10 Queens Quay E", "5/5"),
-    Restaurant(3, "Campus Café", "160 Kendal Ave", "3/5"),
-    Restaurant(4, "Spadina Noodles", "450 Spadina Ave", "4/5"),
-    Restaurant(5, "Distillery Tacos", "55 Mill St", "4/5"),
-    Restaurant(6, "Yonge Street Pizza", "789 Yonge St", "2/5"),
-    Restaurant(7, "Kensington Market Bowls", "297 Augusta Ave", "5/5"),
-    Restaurant(8, "Liberty Village Burgers", "171 East Liberty St", "3/5"),
-    Restaurant(9, "Queen West Brunch", "842 Queen St W", "4/5"),
-    Restaurant(10, "St. Lawrence Seafood", "93 Front St E", "5/5"),
-    Restaurant(11, "Annex Sushi Bar", "512 Bloor St W", "4/5"),
-    Restaurant(12, "Roncesvalles Polish Kitchen", "303 Roncesvalles Ave", "3/5"),
-    Restaurant(13, "Leslieville Smokehouse", "1455 Queen St E", "4/5"),
-    Restaurant(14, "Bloor-Yonge Ramen", "2 Bloor St E", "5/5"),
-    Restaurant(15, "High Park Ice Cream", "1873 Bloor St W", "4/5"),
-    Restaurant(16, "Danforth Greek Taverna", "888 Danforth Ave", "3/5"),
+    Restaurant(1, "Pai Northern Thai Kitchen", "18 Duncan St", ""),
+    Restaurant(2, "Canoe", "66 Wellington St W", ""),
+    Restaurant(3, "Richmond Station", "1 Richmond St W", ""),
+    Restaurant(4, "Alo", "163 Spadina Ave", ""),
+    Restaurant(5, "Banh Mi Boys", "392 Queen St W", ""),
+    Restaurant(6, "Bar Isabel", "797 College St", ""),
+    Restaurant(7, "Byblos", "11 Duncan St", ""),
+    Restaurant(8, "Khao San Road", "11 Charlotte St", ""),
+    Restaurant(9, "Mother's Dumplings", "421 Spadina Ave", ""),
+    Restaurant(10, "Ramen Isshin", "421 College St", ""),
+    Restaurant(11, "Sukho Thai", "52 Wellington St E", ""),
+    Restaurant(12, "Terroni", "57 Adelaide St E", ""),
+    Restaurant(13, "The Senator", "249 Victoria St", ""),
+    Restaurant(14, "Mamakas Taverna", "80 Ossington Ave", ""),
+    Restaurant(15, "Kalyvia", "420 Danforth Ave", ""),
+    Restaurant(16, "Patois", "794 Dundas St W", ""),
 )
