@@ -12,17 +12,17 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.milliseconds
 
-/** [LocationProvider] using the framework LocationManager (no Google Play services needed). */
 class AndroidLocationProvider(context: Context) : LocationProvider {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(LocationManager::class.java)
 
-    @SuppressLint("MissingPermission") // Callers request the permission first.
+    @SuppressLint("MissingPermission")
     override suspend fun currentLocation(): LatLng? {
         val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             .firstOrNull { manager.isProviderEnabled(it) }
-        val fresh = provider?.let { withTimeoutOrNull(15_000) { requestSingle(it) } }
+        val fresh = provider?.let { withTimeoutOrNull(15_000.milliseconds) { requestSingle(it) } }
         val location = fresh ?: lastKnown()
         return location?.let { LatLng(it.latitude, it.longitude) }
     }
@@ -33,7 +33,11 @@ class AndroidLocationProvider(context: Context) : LocationProvider {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val signal = CancellationSignal()
                 cont.invokeOnCancellation { signal.cancel() }
-                manager.getCurrentLocation(provider, signal, ContextCompat.getMainExecutor(appContext)) {
+                manager.getCurrentLocation(
+                    provider,
+                    signal,
+                    ContextCompat.getMainExecutor(appContext)
+                ) {
                     if (cont.isActive) cont.resume(it)
                 }
             } else {

@@ -12,10 +12,6 @@ import ca.georgebrown.keags.a3074project.directions.OsmStaticMapRenderer
 import ca.georgebrown.keags.a3074project.directions.OsrmDirectionsService
 import ca.georgebrown.keags.a3074project.directions.StaticMapRenderer
 
-/**
- * The one place that picks concrete implementations. Swapping storage (e.g. to Room or a
- * backend) or the map provider (e.g. to Google Maps) means changing only these lines.
- */
 class AppContainer(context: Context) {
     val restaurants: RestaurantRepository = SharedPreferencesRestaurantRepository(context)
     val location: LocationProvider = AndroidLocationProvider(context)

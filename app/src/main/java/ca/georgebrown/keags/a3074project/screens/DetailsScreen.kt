@@ -46,7 +46,6 @@ fun DetailsScreen(
     onDelete: () -> Unit = {},
     onDirections: () -> Unit = {},
 ) {
-    // Editable copies of the stored values; nothing is saved until "Finalize Changes".
     var restaurantName by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.name) }
     var location by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.location) }
     var rating by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.rating) }
@@ -153,7 +152,6 @@ fun DetailsScreen(
                 )
             }
 
-            // Directions use the saved address, from the phone's current location.
             Button(
                 onClick = onDirections,
                 modifier = Modifier.fillMaxWidth()

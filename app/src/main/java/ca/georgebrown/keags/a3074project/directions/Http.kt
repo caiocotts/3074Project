@@ -4,9 +4,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Minimal blocking HTTP GET. Call from Dispatchers.IO. */
 internal object Http {
-    // OpenStreetMap services (Nominatim, tiles, routing.openstreetmap.de) require an identifying User-Agent.
     private const val USER_AGENT = "3074Project/1.0 (George Brown College COMP3074 student project)"
 
     fun get(url: String): ByteArray {

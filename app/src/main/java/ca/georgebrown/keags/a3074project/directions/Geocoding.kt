@@ -7,13 +7,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.net.URLEncoder
 
-// Restaurant addresses are stored without a city ("200 King St W"), so lookups are biased to the GTA.
+// Addresses are stored without a city, so lookups are biased to the GTA.
 private const val GTA_SOUTH = 43.58
 private const val GTA_WEST = -79.64
 private const val GTA_NORTH = 43.86
 private const val GTA_EAST = -79.11
 
-/** Uses the platform Geocoder when the device has one, otherwise (or on failure) falls back to [fallback]. */
 class AndroidGeocodingService(
     context: Context,
     private val fallback: GeocodingService = NominatimGeocodingService(),
@@ -35,12 +34,13 @@ class AndroidGeocodingService(
     }
 }
 
-/** Free OpenStreetMap geocoder (https://nominatim.org). Max 1 request/second per usage policy. */
+// Nominatim usage policy: max 1 request/second.
 class NominatimGeocodingService : GeocodingService {
     override suspend fun geocode(address: String): LatLng? = withContext(Dispatchers.IO) {
-        val url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca" +
-            "&viewbox=$GTA_WEST,$GTA_NORTH,$GTA_EAST,$GTA_SOUTH" +
-            "&q=" + URLEncoder.encode(address, "UTF-8")
+        val url =
+            "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ca" +
+                    "&viewbox=$GTA_WEST,$GTA_NORTH,$GTA_EAST,$GTA_SOUTH" +
+                    "&q=" + URLEncoder.encode(address, "UTF-8")
         val results = JSONArray(Http.getString(url))
         if (results.length() == 0) return@withContext null
         val first = results.getJSONObject(0)
