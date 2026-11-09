@@ -5,7 +5,17 @@ data class Restaurant(
     val name: String,
     val location: String,
     val rating: String,
+    val notes: String = "",
 )
+
+private val ratingPattern = Regex("""^\s*([0-5])\s*(/\s*5)?\s*$""")
+
+/** True for "", "4" or "4/5" (0–5). */
+fun isValidRating(input: String): Boolean = input.isBlank() || ratingPattern.matches(input)
+
+/** Normalizes "4" or "4 / 5" to "4/5"; blank stays blank. Call only on valid input. */
+fun normalizeRating(input: String): String =
+    ratingPattern.matchEntire(input)?.let { "${it.groupValues[1]}/5" } ?: input.trim()
 
 val sampleRestaurants = listOf(
     Restaurant(1, "The Maple Leaf Bistro", "200 King St W", "4/5"),
