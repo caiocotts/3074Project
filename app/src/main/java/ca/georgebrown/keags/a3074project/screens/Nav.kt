@@ -1,88 +1,110 @@
 package ca.georgebrown.keags.a3074project.screens
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.ActivityNavigator
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import ca.georgebrown.keags.a3074project.AppContainer
+import kotlinx.coroutines.launch
 
-enum class NavRoutes(
-    val route: String,
-    val label: String,
-    val icon: ImageVector
-) {
-    SEARCH("search", "Search", Icons.Default.Search),
-    CREATE("create", "Create", Icons.Default.Add),
-    DETAILS("details", "Details", Icons.Default.List),
-    DIRECTIONS("directions", "Directions", Icons.Default.Map)
+/** Routes, with helpers that build concrete destinations. */
+object NavRoutes {
+    const val SEARCH = "search"
+    const val CREATE = "create?name={name}"
+    const val DETAILS = "details/{id}"
+    const val DIRECTIONS = "directions/{id}"
+
+    fun create(prefillName: String = "") = "create?name=${Uri.encode(prefillName)}"
+    fun details(id: Int) = "details/$id"
+    fun directions(id: Int) = "directions/$id"
 }
 
+/**
+ * Screen flow (no bottom bar; the system back gesture/button goes back a step):
+ * Search → Create (add a restaurant) → back to Search
+ * Search → Details (edit / delete) → Directions (route from current location)
+ */
 @Composable
-fun Nav(modifier: Modifier = Modifier){
+fun Nav(container: AppContainer, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
-    val selectedScreen by navController.currentBackStackEntryAsState()
-    val currentRoute = selectedScreen?.destination?.route
+    val repository = container.restaurants
+    val restaurants by repository.restaurants.collectAsState()
+    // Outlives individual screens, so a save/delete finishes even after navigating back.
+    val scope = rememberCoroutineScope()
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        bottomBar = {
-            NavigationBar {
-                NavRoutes.entries.forEach { navItem ->
-                    NavigationBarItem(
-                        selected = currentRoute == navItem.route,
-                        onClick = {
-                            navController.navigate(navItem.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(navItem.icon, contentDescription = navItem.label) },
-                        label = { Text(navItem.label) }
-                    )
-                }
-            }
-        }
-    ){
-        innerPadding ->
+    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = NavRoutes.SEARCH.route,
-            modifier = Modifier.padding(innerPadding)
-        ){
-            composable(NavRoutes.SEARCH.route){
-                SearchScreen()
+            startDestination = NavRoutes.SEARCH,
+            modifier = Modifier.padding(innerPadding),
+        ) {
+            composable(NavRoutes.SEARCH) {
+                SearchScreen(
+                    restaurants = restaurants,
+                    onRestaurantClick = { navController.navigate(NavRoutes.details(it)) },
+                    onAddClick = { navController.navigate(NavRoutes.create(it)) },
+                )
             }
-            composable(NavRoutes.CREATE.route){
-                Create()
+            composable(
+                NavRoutes.CREATE,
+                arguments = listOf(navArgument("name") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }),
+            ) { entry ->
+                Create(
+                    initialName = entry.arguments?.getString("name").orEmpty(),
+                    onAdd = { restaurant ->
+                        scope.launch { repository.add(restaurant) }
+                        navController.popBackStack()
+                    },
+                )
             }
-            composable(NavRoutes.DETAILS.route){
-                DetailsScreen()
+            composable(
+                NavRoutes.DETAILS,
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { entry ->
+                val id = entry.arguments?.getInt("id") ?: return@composable
+                val restaurant = remember(restaurants, id) { restaurants.find { it.id == id } }
+                    ?: return@composable
+                DetailsScreen(
+                    restaurant = restaurant,
+                    onSave = { updated ->
+                        scope.launch { repository.update(updated) }
+                        navController.popBackStack()
+                    },
+                    onDelete = {
+                        navController.popBackStack()
+                        scope.launch { repository.delete(id) }
+                    },
+                    onDirections = { navController.navigate(NavRoutes.directions(id)) },
+                )
             }
-            composable(NavRoutes.DIRECTIONS.route){
-                DirectionListScreen()
+            composable(
+                NavRoutes.DIRECTIONS,
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { entry ->
+                val id = entry.arguments?.getInt("id") ?: return@composable
+                val restaurant = remember(restaurants, id) { restaurants.find { it.id == id } }
+                    ?: return@composable
+                DirectionListScreen(
+                    restaurant = restaurant,
+                    location = container.location,
+                    geocoding = container.geocoding,
+                    directions = container.directions,
+                    staticMaps = container.staticMaps,
+                )
             }
         }
     }
