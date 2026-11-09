@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,17 +32,46 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ca.georgebrown.keags.a3074project.model.Restaurant
+import ca.georgebrown.keags.a3074project.model.isValidRating
+import ca.georgebrown.keags.a3074project.model.normalizeRating
+import ca.georgebrown.keags.a3074project.model.sampleRestaurants
 import ca.georgebrown.keags.a3074project.ui.theme._3074ProjectTheme
 
 @Composable
-fun DetailsScreen(modifier: Modifier = Modifier) {
-    var restaurantName by rememberSaveable { mutableStateOf("Restaurant Name") }
-    var location by rememberSaveable { mutableStateOf("123 Street") }
-    var rating by rememberSaveable { mutableStateOf("2/5") }
-    var notes by rememberSaveable {
-        mutableStateOf("Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim")
-    }
+fun DetailsScreen(
+    restaurant: Restaurant,
+    modifier: Modifier = Modifier,
+    onSave: (Restaurant) -> Unit = {},
+    onDelete: () -> Unit = {},
+    onDirections: () -> Unit = {},
+) {
+    // Editable copies of the stored values; nothing is saved until "Finalize Changes".
+    var restaurantName by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.name) }
+    var location by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.location) }
+    var rating by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.rating) }
+    var notes by rememberSaveable(restaurant.id) { mutableStateOf(restaurant.notes) }
     var moreMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    val ratingValid = isValidRating(rating)
+    val canSave = restaurantName.isNotBlank() && location.isNotBlank() && ratingValid
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete ${restaurant.name}?") },
+            text = { Text("This removes the restaurant and its notes.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDelete()
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+            },
+        )
+    }
 
     Column(
         modifier
@@ -75,7 +106,7 @@ fun DetailsScreen(modifier: Modifier = Modifier) {
                         text = { Text("Delete") },
                         onClick = {
                             moreMenuExpanded = false
-                            /* Handle delete click */
+                            confirmDelete = true
                         }
                     )
                 }
@@ -115,10 +146,19 @@ fun DetailsScreen(modifier: Modifier = Modifier) {
                     value = rating,
                     onValueChange = { rating = it },
                     singleLine = true,
+                    isError = !ratingValid,
                     modifier = Modifier
                         .width(100.dp)
                         .height(50.dp)
                 )
+            }
+
+            // Directions use the saved address, from the phone's current location.
+            Button(
+                onClick = onDirections,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Get Directions", fontSize = 16.sp)
             }
         }
 
@@ -139,7 +179,17 @@ fun DetailsScreen(modifier: Modifier = Modifier) {
 
         // Bottom Button
         Button(
-            onClick = { /* Handle finalize changes click */ },
+            onClick = {
+                onSave(
+                    restaurant.copy(
+                        name = restaurantName.trim(),
+                        location = location.trim(),
+                        rating = normalizeRating(rating),
+                        notes = notes.trim(),
+                    )
+                )
+            },
+            enabled = canSave,
             modifier = Modifier
                 .width(240.dp)
                 .height(50.dp)
@@ -153,7 +203,7 @@ fun DetailsScreen(modifier: Modifier = Modifier) {
 @Composable
 fun GreetingPreview() {
     _3074ProjectTheme {
-        DetailsScreen()
+        DetailsScreen(restaurant = sampleRestaurants.first())
     }
 }
 

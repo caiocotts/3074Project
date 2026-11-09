@@ -21,14 +21,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ca.georgebrown.keags.a3074project.model.Restaurant
+import ca.georgebrown.keags.a3074project.model.isValidRating
+import ca.georgebrown.keags.a3074project.model.normalizeRating
 import ca.georgebrown.keags.a3074project.ui.theme._3074ProjectTheme
 
 @Composable
-fun Create(modifier: Modifier = Modifier) {
-    var getName by rememberSaveable { mutableStateOf("") }
+fun Create(
+    modifier: Modifier = Modifier,
+    initialName: String = "",
+    onAdd: (Restaurant) -> Unit = {},
+) {
+    var getName by rememberSaveable { mutableStateOf(initialName) }
     var location by rememberSaveable { mutableStateOf("") }
     var rating by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
+    val ratingValid = isValidRating(rating)
+    val canAdd = getName.isNotBlank() && location.isNotBlank() && ratingValid
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -87,6 +96,7 @@ fun Create(modifier: Modifier = Modifier) {
                     onValueChange = { rating = it },
                     singleLine = true,
                     placeholder = { Text("/5") },
+                    isError = !ratingValid,
                     modifier = Modifier.width(100.dp).height(55.dp)
                 )
             }
@@ -109,7 +119,18 @@ fun Create(modifier: Modifier = Modifier) {
 
         // Bottom Button
         Button(
-            onClick = { /* Handle click */ },
+            onClick = {
+                onAdd(
+                    Restaurant(
+                        id = 0, // Assigned by the repository.
+                        name = getName.trim(),
+                        location = location.trim(),
+                        rating = normalizeRating(rating),
+                        notes = notes.trim(),
+                    )
+                )
+            },
+            enabled = canAdd,
             modifier = Modifier.width(200.dp)
         ) {
             Text("Add Now")
