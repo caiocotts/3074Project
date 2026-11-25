@@ -2,6 +2,8 @@ package ca.georgebrown.keags.a3074project
 
 import android.content.Context
 import ca.georgebrown.keags.a3074project.auth.AuthStore
+import ca.georgebrown.keags.a3074project.chat.ChatService
+import ca.georgebrown.keags.a3074project.chat.MockChatService
 import ca.georgebrown.keags.a3074project.data.RestaurantRepository
 import ca.georgebrown.keags.a3074project.data.SharedPreferencesRestaurantRepository
 import ca.georgebrown.keags.a3074project.directions.AndroidGeocodingService
@@ -18,6 +20,7 @@ class AppContainer(private val context: Context) {
     /** Each user gets their own restaurant list, so ratings and notes are per user. */
     fun restaurantsFor(username: String): RestaurantRepository =
         SharedPreferencesRestaurantRepository(context, username)
+    val chat: ChatService = MockChatService()
     val location: LocationProvider = AndroidLocationProvider(context)
     val geocoding: GeocodingService = AndroidGeocodingService(context)
     val directions: DirectionsService = OsrmDirectionsService()
