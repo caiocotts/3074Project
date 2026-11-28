@@ -42,6 +42,7 @@ fun SearchScreen(
     restaurants: List<Restaurant>,
     onRestaurantClick: (id: Int) -> Unit,
     onAddClick: (prefillName: String) -> Unit,
+    onChatClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
@@ -89,6 +90,10 @@ fun SearchScreen(
                 placeholder = { Text("Search by name or location") },
             )
 
+            Button(onClick = onChatClick) {
+                Text("Chat")
+            }
+
             if (filteredRestaurants.isEmpty()) {
                 Column(
                     modifier = Modifier
@@ -132,6 +137,11 @@ fun SearchScreen(
 @Composable
 fun SearchScreenPreview() {
     _3074ProjectTheme {
-        SearchScreen(restaurants = sampleRestaurants, onRestaurantClick = {}, onAddClick = {})
+        SearchScreen(
+            restaurants = sampleRestaurants,
+            onRestaurantClick = {},
+            onAddClick = {},
+            onChatClick = {},
+        )
     }
 }
