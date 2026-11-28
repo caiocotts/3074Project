@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 
 object NavRoutes {
     const val SEARCH = "search"
+    const val CHAT = "chat"
     const val CREATE = "create?name={name}"
     const val DETAILS = "details/{id}"
     const val DIRECTIONS = "directions/{id}"
@@ -106,6 +107,13 @@ private fun LoggedInNav(
                     restaurants = restaurants,
                     onRestaurantClick = { id -> navigateIfResumed(NavRoutes.details(id)) },
                     onAddClick = { name -> navigateIfResumed(NavRoutes.create(name)) },
+                    onChatClick = { navigateIfResumed(NavRoutes.CHAT) },
+                )
+            }
+            composable(NavRoutes.CHAT) {
+                ChatScreen(
+                    service = container.chat,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(
