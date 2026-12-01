@@ -13,12 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,20 +74,36 @@ fun ChatScreen(
         modifier = modifier.fillMaxSize().imePadding().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack) { Text("Back") }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
             Text(
                 text = "Chat",
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                modifier = Modifier.padding(start = 8.dp),
             )
         }
+        HorizontalDivider()
 
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (messages.isEmpty()) {
+                item {
+                    Text(
+                        text = "Start a conversation",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                }
+            }
             itemsIndexed(messages) { _, message ->
                 val isUser = message.author == ChatAuthor.USER
                 Box(
@@ -109,38 +129,50 @@ fun ChatScreen(
             Text("Waiting for response...")
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextField(
-                value = input,
-                onValueChange = { input = it },
-                label = { Text("Message") },
-                modifier = Modifier.weight(1f),
-            )
-            Button(
-                enabled = input.isNotBlank() && !isSending,
-                onClick = {
-                    val message = input.trim()
-                    input = ""
-                    messages = messages + ChatMessage(ChatAuthor.USER, message)
-                    isSending = true
-                    scope.launch {
-                        try {
-                            val reply = service.sendMessage(message)
-                            messages = messages + ChatMessage(ChatAuthor.ASSISTANT, reply)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            messages = messages + ChatMessage(
-                                ChatAuthor.ASSISTANT,
-                                "Unable to get a response. Please try again.",
-                            )
-                        } finally {
-                            isSending = false
-                        }
-                    }
-                },
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Send")
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    label = { Text("Message") },
+                    placeholder = { Text("Type a message") },
+                    maxLines = 4,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    enabled = input.isNotBlank() && !isSending,
+                    onClick = {
+                        val message = input.trim()
+                        input = ""
+                        messages = messages + ChatMessage(ChatAuthor.USER, message)
+                        isSending = true
+                        scope.launch {
+                            try {
+                                val reply = service.sendMessage(message)
+                                messages = messages + ChatMessage(ChatAuthor.ASSISTANT, reply)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                messages = messages + ChatMessage(
+                                    ChatAuthor.ASSISTANT,
+                                    "Unable to get a response. Please try again.",
+                                )
+                            } finally {
+                                isSending = false
+                            }
+                        }
+                    },
+                ) {
+                    Text("Send")
+                }
             }
         }
     }
