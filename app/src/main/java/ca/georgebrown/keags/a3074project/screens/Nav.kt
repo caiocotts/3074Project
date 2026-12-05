@@ -63,7 +63,7 @@ private fun LoggedInNav(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
-    val repository = container.restaurants
+    val repository = remember(username) { container.restaurantsFor(username) }
     val restaurants by repository.restaurants.collectAsState()
     // Outlives the screens so saves/deletes finish after popBackStack.
     val scope = rememberCoroutineScope()

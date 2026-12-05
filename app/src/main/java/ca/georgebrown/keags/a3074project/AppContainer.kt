@@ -13,9 +13,11 @@ import ca.georgebrown.keags.a3074project.directions.OsmStaticMapRenderer
 import ca.georgebrown.keags.a3074project.directions.OsrmDirectionsService
 import ca.georgebrown.keags.a3074project.directions.StaticMapRenderer
 
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     val auth = AuthStore(context)
-    val restaurants: RestaurantRepository = SharedPreferencesRestaurantRepository(context)
+    /** Each user gets their own restaurant list, so ratings and notes are per user. */
+    fun restaurantsFor(username: String): RestaurantRepository =
+        SharedPreferencesRestaurantRepository(context, username)
     val location: LocationProvider = AndroidLocationProvider(context)
     val geocoding: GeocodingService = AndroidGeocodingService(context)
     val directions: DirectionsService = OsrmDirectionsService()
