@@ -19,4 +19,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // Expired tokens sign the user out when they come back to the app.
+        container.auth.validateSession()
+    }
 }

@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -28,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ca.georgebrown.keags.a3074project.components.Avatar
 import ca.georgebrown.keags.a3074project.components.RestaurantCard
 import ca.georgebrown.keags.a3074project.model.Restaurant
+import ca.georgebrown.keags.a3074project.model.User
 import ca.georgebrown.keags.a3074project.model.sampleRestaurants
 import ca.georgebrown.keags.a3074project.ui.theme._3074ProjectTheme
 
@@ -38,6 +43,8 @@ fun SearchScreen(
     restaurants: List<Restaurant>,
     onRestaurantClick: (id: Int) -> Unit,
     onAddClick: (prefillName: String) -> Unit,
+    user: User,
+    onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
@@ -60,13 +67,21 @@ fun SearchScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextField(
-                value = search,
-                onValueChange = { search = it },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search by name or location") },
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("Search by name or location") },
+                )
+                IconButton(onClick = onProfileClick, modifier = Modifier.size(48.dp)) {
+                    Avatar(user = user)
+                }
+            }
 
             if (filteredRestaurants.isEmpty()) {
                 Column(
@@ -120,6 +135,12 @@ fun SearchScreen(
 @Composable
 fun SearchScreenPreview() {
     _3074ProjectTheme {
-        SearchScreen(restaurants = sampleRestaurants, onRestaurantClick = {}, onAddClick = {})
+        SearchScreen(
+            restaurants = sampleRestaurants,
+            onRestaurantClick = {},
+            onAddClick = {},
+            user = User(id = "1", username = "alex", displayName = "Alex Chen"),
+            onProfileClick = {},
+        )
     }
 }
