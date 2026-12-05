@@ -16,11 +16,12 @@ import org.json.JSONObject
 
 class SharedPreferencesRestaurantRepository(
     context: Context,
+    username: String,
     seed: List<Restaurant> = sampleRestaurants,
 ) : RestaurantRepository {
 
     private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getSharedPreferences("${PREFS_NAME}_$username", Context.MODE_PRIVATE)
     private val mutex = Mutex()
     private val state = MutableStateFlow(loadOrSeed(seed))
 
