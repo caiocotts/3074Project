@@ -14,13 +14,15 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** One user's restaurants and reviews, kept in a preferences file of their own. */
 class SharedPreferencesRestaurantRepository(
     context: Context,
+    userId: String,
     seed: List<Restaurant> = sampleRestaurants,
 ) : RestaurantRepository {
 
     private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getSharedPreferences("$PREFS_PREFIX$userId", Context.MODE_PRIVATE)
     private val mutex = Mutex()
     private val state = MutableStateFlow(loadOrSeed(seed))
 
@@ -74,7 +76,7 @@ class SharedPreferencesRestaurantRepository(
     )
 
     private companion object {
-        const val PREFS_NAME = "restaurants"
+        const val PREFS_PREFIX = "restaurants_"
         const val KEY_RESTAURANTS = "restaurants_json"
     }
 }
