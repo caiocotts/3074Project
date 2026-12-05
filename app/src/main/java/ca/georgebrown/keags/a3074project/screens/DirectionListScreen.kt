@@ -18,9 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
@@ -49,6 +55,7 @@ import ca.georgebrown.keags.a3074project.directions.Route
 import ca.georgebrown.keags.a3074project.directions.StaticMapRenderer
 import ca.georgebrown.keags.a3074project.directions.TravelMode
 import ca.georgebrown.keags.a3074project.model.Restaurant
+import kotlinx.coroutines.CancellationException
 import kotlin.math.roundToInt
 
 private sealed interface DirectionsState {
@@ -58,6 +65,7 @@ private sealed interface DirectionsState {
     data class Ready(val route: Route) : DirectionsState
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DirectionListScreen(
     restaurant: Restaurant,
@@ -66,6 +74,7 @@ fun DirectionListScreen(
     directions: DirectionsService,
     staticMaps: StaticMapRenderer,
     modifier: Modifier = Modifier,
+    onBackClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     fun hasPermission() = listOf(
@@ -76,7 +85,6 @@ fun DirectionListScreen(
     var state by remember { mutableStateOf<DirectionsState>(DirectionsState.Loading("Getting your location…")) }
     var map by remember { mutableStateOf<ImageBitmap?>(null) }
     var mapFailed by remember { mutableStateOf(false) }
-    // Incrementing restarts loading.
     var attempt by remember { mutableIntStateOf(0) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -121,7 +129,7 @@ fun DirectionListScreen(
             map = runCatching { staticMaps.render(route.path, 640, 360, routeColor) }
                 .onFailure { mapFailed = true }
                 .getOrNull()
-        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             state =
@@ -129,104 +137,118 @@ fun DirectionListScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Direction List",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 4.dp)
-        )
-        Text(
-            text = restaurant.name,
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(8.dp))
-                .border(
-                    width = 2.dp,
-                    color = Color.LightGray,
-                    shape = RoundedCornerShape(8.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            val currentMap = map
-            when {
-                currentMap != null -> Image(
-                    bitmap = currentMap,
-                    contentDescription = "Map of the walking route to ${restaurant.name}",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                mapFailed -> Text("Map unavailable", fontSize = 16.sp)
-                state is DirectionsState.Ready || state is DirectionsState.Loading ->
-                    CircularProgressIndicator()
-
-                else -> Text("Direction", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (map != null) {
-            Text(
-                text = "© OpenStreetMap contributors",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(top = 2.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        when (val current = state) {
-            is DirectionsState.Ready -> {
-                Text(
-                    text = "${formatDistance(current.route.distanceMeters)} · " +
-                            "${formatDuration(current.route.durationSeconds)} walk",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    itemsIndexed(current.route.steps) { _, step ->
-                        val distance =
-                            if (step.distanceMeters >= 1) " (${formatDistance(step.distanceMeters)})" else ""
-                        Text(
-                            text = "- ${step.instruction}$distance",
-                            fontSize = 16.sp
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Route & Directions", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
                         )
                     }
                 }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = restaurant.name,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                val currentMap = map
+                when {
+                    currentMap != null -> Image(
+                        bitmap = currentMap,
+                        contentDescription = "Map of the walking route to ${restaurant.name}",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    mapFailed -> Text("Map unavailable", fontSize = 16.sp)
+                    state is DirectionsState.Ready || state is DirectionsState.Loading ->
+                        CircularProgressIndicator()
+
+                    else -> Text("Direction", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (map != null) {
+                Text(
+                    text = "© OpenStreetMap contributors",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .padding(top = 4.dp, bottom = 8.dp)
+                )
             }
 
-            is DirectionsState.Loading -> Text(current.message, fontSize = 16.sp)
-            is DirectionsState.Failed -> StatusMessage(current.message, "Try Again") { attempt++ }
-            DirectionsState.NeedsPermission -> StatusMessage(
-                "Location permission is needed to give directions from where you are.",
-                "Allow Location"
-            ) {
-                permissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
+            Spacer(modifier = Modifier.height(12.dp))
+
+            when (val current = state) {
+                is DirectionsState.Ready -> {
+                    Text(
+                        text = "${formatDistance(current.route.distanceMeters)} · " +
+                                "${formatDuration(current.route.durationSeconds)} walk",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(bottom = 12.dp)
                     )
-                )
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        itemsIndexed(current.route.steps) { _, step ->
+                            val distance =
+                                if (step.distanceMeters >= 1) " (${formatDistance(step.distanceMeters)})" else ""
+                            Text(
+                                text = "• ${step.instruction}$distance",
+                                fontSize = 15.sp
+                            )
+                        }
+                    }
+                }
+
+                is DirectionsState.Loading -> Text(current.message, fontSize = 16.sp)
+                is DirectionsState.Failed -> StatusMessage(current.message, "Try Again") { attempt++ }
+                DirectionsState.NeedsPermission -> StatusMessage(
+                    "Location permission is needed to give directions from where you are.",
+                    "Allow Location"
+                ) {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
             }
         }
     }
@@ -236,7 +258,8 @@ fun DirectionListScreen(
 private fun StatusMessage(message: String, action: String, onAction: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(top = 32.dp)
     ) {
         Text(message, fontSize = 16.sp, textAlign = TextAlign.Center)
         Button(onClick = onAction) { Text(action) }
