@@ -14,6 +14,7 @@ import ca.georgebrown.keags.a3074project.directions.OsrmDirectionsService
 import ca.georgebrown.keags.a3074project.directions.StaticMapRenderer
 
 class AppContainer(private val context: Context) {
+    val restaurants: Any
     val auth = AuthStore(context)
     /** Each user gets their own restaurant list, so ratings and notes are per user. */
     fun restaurantsFor(username: String): RestaurantRepository =

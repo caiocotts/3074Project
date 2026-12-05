@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -51,7 +52,12 @@ fun Nav(container: AppContainer, modifier: Modifier = Modifier) {
         }
     } else {
         // A fresh NavHost per login, so logging out drops the back stack.
-        LoggedInNav(container, current, onLogout = container.auth::logout, modifier = modifier)
+        LoggedInNav(
+            container = container,
+            username = current,
+            onLogout = container.auth::logout,
+            modifier = modifier,
+        )
     }
 }
 
@@ -67,6 +73,12 @@ private fun LoggedInNav(
     val restaurants by repository.restaurants.collectAsState()
     // Outlives the screens so saves/deletes finish after popBackStack.
     val scope = rememberCoroutineScope()
+
+    val navigateIfResumed: (String) -> Unit = { route ->
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+            navController.navigate(route)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -92,8 +104,8 @@ private fun LoggedInNav(
             composable(NavRoutes.SEARCH) {
                 SearchScreen(
                     restaurants = restaurants,
-                    onRestaurantClick = { navController.navigate(NavRoutes.details(it)) },
-                    onAddClick = { navController.navigate(NavRoutes.create(it)) },
+                    onRestaurantClick = { id -> navigateIfResumed(NavRoutes.details(id)) },
+                    onAddClick = { name -> navigateIfResumed(NavRoutes.create(name)) },
                 )
             }
             composable(
@@ -107,7 +119,7 @@ private fun LoggedInNav(
                     initialName = entry.arguments?.getString("name").orEmpty(),
                     onAdd = { restaurant ->
                         scope.launch { repository.add(restaurant) }
-                        navController.popBackStack()
+                        navController.popBackStack(NavRoutes.SEARCH, inclusive = false)
                     },
                 )
             }
@@ -122,13 +134,13 @@ private fun LoggedInNav(
                     restaurant = restaurant,
                     onSave = { updated ->
                         scope.launch { repository.update(updated) }
-                        navController.popBackStack()
+                        navController.popBackStack(NavRoutes.SEARCH, inclusive = false)
                     },
                     onDelete = {
-                        navController.popBackStack()
+                        navController.popBackStack(NavRoutes.SEARCH, inclusive = false)
                         scope.launch { repository.delete(id) }
                     },
-                    onDirections = { navController.navigate(NavRoutes.directions(id)) },
+                    onDirections = { navigateIfResumed(NavRoutes.directions(id)) },
                 )
             }
             composable(
