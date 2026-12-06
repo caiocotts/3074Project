@@ -29,6 +29,7 @@ import ca.georgebrown.keags.a3074project.AppContainer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+
 object NavRoutes {
     const val SEARCH = "search"
     const val CHAT = "chat"
@@ -72,7 +73,7 @@ private fun LoggedInNav(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
-    val repository = remember(username) { container.restaurantsFor(username) }
+    val repository = container.restaurants
     val restaurants by repository.restaurants.collectAsState()
     // Outlives the screens so saves/deletes finish after popBackStack.
     val scope = rememberCoroutineScope()
