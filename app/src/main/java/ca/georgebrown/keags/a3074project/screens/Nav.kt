@@ -1,6 +1,7 @@
 package ca.georgebrown.keags.a3074project.screens
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ca.georgebrown.keags.a3074project.AppContainer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 object NavRoutes {
@@ -126,8 +128,16 @@ private fun LoggedInNav(
                 Create(
                     initialName = entry.arguments?.getString("name").orEmpty(),
                     onAdd = { restaurant ->
-                        scope.launch { repository.add(restaurant) }
-                        navController.popBackStack(NavRoutes.SEARCH, inclusive = false)
+                        scope.launch {
+                            try {
+                                repository.add(restaurant)
+                                navController.popBackStack()
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                Log.e("RestaurantSave", "Could not add restaurant: " + error.message, error)
+                            }
+                        }
                     },
                 )
             }
@@ -141,12 +151,28 @@ private fun LoggedInNav(
                 DetailsScreen(
                     restaurant = restaurant,
                     onSave = { updated ->
-                        scope.launch { repository.update(updated) }
-                        navController.popBackStack(NavRoutes.SEARCH, inclusive = false)
+                        scope.launch {
+                            try {
+                                repository.update(updated)
+                                navController.popBackStack()
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                Log.e("RestaurantSave", "Could not update restaurant: " + error.message, error)
+                            }
+                        }
                     },
                     onDelete = {
-                        navController.popBackStack(NavRoutes.SEARCH, inclusive = false)
-                        scope.launch { repository.delete(id) }
+                        scope.launch {
+                            try {
+                                repository.delete(id)
+                                navController.popBackStack()
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                Log.e("RestaurantSave", "Could not delete restaurant: " + error.message, error)
+                            }
+                        }
                     },
                     onDirections = { navigateIfResumed(NavRoutes.directions(id)) },
                 )
