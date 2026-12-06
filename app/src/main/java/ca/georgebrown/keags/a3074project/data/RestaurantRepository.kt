@@ -10,8 +10,7 @@ interface RestaurantRepository {
 
     fun observe(id: Int): Flow<Restaurant?> = restaurants.map { list -> list.find { it.id == id } }
 
-    /** The repository assigns the id. */
-    suspend fun add(restaurant: Restaurant): Restaurant
+    suspend fun add(restaurant: Restaurant)
 
     suspend fun update(restaurant: Restaurant)
 

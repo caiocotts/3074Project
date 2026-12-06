@@ -27,9 +27,9 @@ class SharedPreferencesRestaurantRepository(
 
     override val restaurants: StateFlow<List<Restaurant>> = state.asStateFlow()
 
-    override suspend fun add(restaurant: Restaurant): Restaurant = mutate { list ->
+    override suspend fun add(restaurant: Restaurant) = mutate { list ->
         val created = restaurant.copy(id = (list.maxOfOrNull { it.id } ?: 0) + 1)
-        (list + created) to created
+        (list + created) to Unit
     }
 
     override suspend fun update(restaurant: Restaurant) = mutate { list ->
