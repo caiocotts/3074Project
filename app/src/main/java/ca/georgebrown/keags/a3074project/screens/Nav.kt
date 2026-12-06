@@ -83,6 +83,12 @@ private fun LoggedInNav(
             navController.navigate(route)
         }
     }
+    // A double tap on a back arrow must not also pop the search screen.
+    val popIfResumed: () -> Unit = {
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) {
+            navController.popBackStack()
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -140,6 +146,7 @@ private fun LoggedInNav(
                             }
                         }
                     },
+                    onBackClick = popIfResumed,
                 )
             }
             composable(
@@ -176,6 +183,7 @@ private fun LoggedInNav(
                         }
                     },
                     onDirections = { navigateIfResumed(NavRoutes.directions(id)) },
+                    onBackClick = popIfResumed,
                 )
             }
             composable(
@@ -191,6 +199,7 @@ private fun LoggedInNav(
                     geocoding = container.geocoding,
                     directions = container.directions,
                     staticMaps = container.staticMaps,
+                    onBackClick = popIfResumed,
                 )
             }
         }
