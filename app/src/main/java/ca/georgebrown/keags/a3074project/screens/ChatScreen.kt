@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.georgebrown.keags.a3074project.chat.ChatService
 import kotlinx.coroutines.CancellationException
@@ -110,15 +113,22 @@ fun ChatScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = if (isUser) Alignment.CenterEnd else Alignment.CenterStart,
                 ) {
-                    Surface(
+                    Card(
                         modifier = Modifier.widthIn(max = 300.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isUser) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant,
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isUser) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(message.author.label, style = MaterialTheme.typography.labelLarge)
-                            Text(message.text, style = MaterialTheme.typography.bodyLarge)
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = message.author.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(message.text, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -131,7 +141,7 @@ fun ChatScreen(
 
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surface,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(8.dp),
