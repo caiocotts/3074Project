@@ -31,24 +31,37 @@ class SupabaseRestaurantRepository : RestaurantRepository {
         }
     }
 
-    override suspend fun add(restaurant: Restaurant): Restaurant = mutex.withLock {
-        val saved = client.from(TABLE).insert(restaurant.toFields())
-            .decodeSingle<RestaurantRecord>()
-            .toRestaurant()
-        state.value = state.value + saved
-        saved
+    override suspend fun add(restaurant: Restaurant) = mutex.withLock {
+        // Supabase returns an empty body for this insert, so do not try to decode a row from it.
+        client.from(TABLE).insert(restaurant.toFields())
+
+        // Refresh the list after the insert. A refresh failure must not turn a successful insert into a failed save.
+        runCatching { fetchRestaurants() }
+            .onSuccess { state.value = it }
+            .onFailure { Log.e(TAG, "Inserted restaurant, but could not refresh the list", it) }
+        Unit
     }
 
     override suspend fun update(restaurant: Restaurant) = mutex.withLock {
-        client.from(TABLE).update(restaurant.toFields()) {
+        val updatedRows = client.from(TABLE).update(restaurant.toFields()) {
+            select()
             filter { eq("id", restaurant.id) }
+        }.decodeList<RestaurantRecord>()
+
+        check(updatedRows.isNotEmpty()) {
+            "Supabase updated no restaurant rows. Check the id and anon UPDATE policy."
         }
-        state.value = state.value.map { if (it.id == restaurant.id) restaurant else it }
+        state.value = state.value.map { if (it.id == restaurant.id) updatedRows.first().toRestaurant() else it }
     }
 
     override suspend fun delete(id: Int) = mutex.withLock {
-        client.from(TABLE).delete {
+        val deletedRows = client.from(TABLE).delete {
+            select()
             filter { eq("id", id) }
+        }.decodeList<RestaurantRecord>()
+
+        check(deletedRows.isNotEmpty()) {
+            "Supabase deleted no restaurant rows. Check the id and anon DELETE policy."
         }
         state.value = state.value.filterNot { it.id == id }
     }
